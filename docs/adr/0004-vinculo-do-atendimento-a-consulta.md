@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Depois que o CRM confirma a chegada, o paciente entra na fila uma única vez por consulta, mesmo com duplo toque, nova confirmação ou dois totens (RF-001.7). Para isso o `Atendimento` precisa guardar a qual consulta pertence. Mas a tabela `atendimento` é lida pela role `anon` (chave pública da TV e do monitor, `INSTRUÇÕES_RLS_TV.md`), inclusive pelo Realtime, e essa leitura alcança todas as colunas. O `consulta_id` não pode ficar exposto (RNF-001.3).
+Depois que o CRM confirma a chegada, o paciente entra na fila uma única vez por consulta, mesmo com duplo toque, nova confirmação ou dois totens (RF-001.7). Para isso o `Atendimento` precisa guardar a qual consulta pertence. Mas a tabela `atendimento` é lida pela role `anon` (chave pública da TV e do monitor, `docs/operacao/rls-supabase.md`), inclusive pelo Realtime, e essa leitura alcança todas as colunas. O `consulta_id` não pode ficar exposto (RNF-001.3).
 
 ## Decisão
 
