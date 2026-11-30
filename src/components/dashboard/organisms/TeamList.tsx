@@ -147,7 +147,6 @@ export const TeamList = ({ usuarioLogadoId }: { usuarioLogadoId: string }) => {
                           alterarPermissaoMutation.mutate({
                             usuarioId: profissional.id,
                             role: novoCargo,
-                            usuarioLogadoId,
                           });
                         }}
                         disabled={
