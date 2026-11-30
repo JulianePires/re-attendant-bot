@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Clinic self-service kiosk + real-time queue management (Next.js 16 App Router, React 19, TypeScript strict). Code, comments, identifiers and UI text are in **Portuguese (pt-BR)** — keep new code consistent (e.g. `nomePaciente`, `tipoChamada`, `criadoEm`).
+Clinic self-service kiosk + real-time queue management (Next.js 16 App Router, React 19, TypeScript strict). All documentation lives in `docs/`; the system definition (requirements, quality, security, LGPD, known non-conformities) is `docs/especificacao-do-sistema.md` — update it when a requirement, route, data field or integration changes. Code, comments, identifiers and UI text are in **Portuguese (pt-BR)** — keep new code consistent (e.g. `nomePaciente`, `tipoChamada`, `criadoEm`).
 
 ## Commands
 
@@ -43,14 +43,14 @@ Git hooks: pre-commit runs `lint-staged` (eslint --fix + prettier); commit-msg r
 ### Auth (BetterAuth)
 
 - `src/lib/auth.ts` is server-only; `src/lib/auth-client.ts` for client components; handler at `src/app/api/auth/[...all]/route.ts`.
-- Route protection lives in `src/proxy.ts` (Next 16's replacement for `middleware.ts`), with a `matcher` limited to `/adm`, `/painel`, and reset routes. It only checks authentication; **admin-role checks are done server-side in pages/server actions** (e.g. `src/app/adm/usuarios/page.tsx`, `src/server/actions/usuarios.ts`) by comparing `session.user.role` lower-cased.
+- Route protection lives in `src/proxy.ts` (Next 16's replacement for `middleware.ts`), with a `matcher` limited to `/adm`, `/painel`, and reset routes. It only checks authentication; **admin-role checks are done server-side in pages/server actions** (e.g. `src/app/adm/usuarios/page.tsx`, `atualizarUsuarioAdmin` in `src/server/actions/usuarios.ts`) by comparing `session.user.role` lower-cased. Several exported actions still lack these checks (NC-01, NC-02 in `docs/especificacao-do-sistema.md`); every new or touched Server Action must check session/role itself, since an exported Server Action is a public endpoint.
 - Roles: `admin` and `profissional` (see `Role` in `src/types/index.ts`). Patients are **not** users — `Atendimento` stores `nomePaciente` directly. `cpf` is an additional user field with `returned: false` (never exposed in client sessions).
 - `experimental.authInterrupts` is on (`forbidden()` → `src/app/forbidden.tsx`).
 
 ### Data flow
 
 - **Writes/reads go through Server Actions** in `src/server/actions/*` using Prisma (`src/lib/prisma.ts` singleton). Zod schemas in `src/types/index.ts` / `src/lib/validations/schemas.ts` are shared between forms and actions.
-- **Realtime**: the Supabase client (`src/lib/supabase-client.ts`, browser, anon key) is used _only_ to subscribe to `postgres_changes` on the `atendimento` table — never for queries. Hooks `useRealtimeQueue` (staff, query keys `filaAtiva`/`atendimentosDia`) and `useRealtimeQueuePublic` (TV/monitor, `filaPublica`) patch the TanStack Query cache optimistically, keep urgent-first then FIFO ordering, and invalidate for refetch. Public read access relies on Supabase RLS policies described in `INSTRUÇÕES_RLS_TV.md`.
+- **Realtime**: the Supabase client (`src/lib/supabase-client.ts`, browser, anon key) is used _only_ to subscribe to `postgres_changes` on the `atendimento` table — never for queries. Hooks `useRealtimeQueue` (staff, query keys `filaAtiva`/`atendimentosDia`) and `useRealtimeQueuePublic` (TV/monitor, `filaPublica`) patch the TanStack Query cache optimistically, keep urgent-first then FIFO ordering, and invalidate for refetch. Public read access relies on Supabase RLS policies described in `docs/operacao/rls-supabase.md`.
 - Creating an `Atendimento` also creates `Notificacao` rows for every `profissional`/`admin` (consumed by `NotificationBell` / `useNotificationListener`).
 
 ### Domain model (`prisma/schema.prisma`)
@@ -61,7 +61,7 @@ Git hooks: pre-commit runs `lint-staged` (eslint --fix + prettier); commit-msg r
 
 ### Email
 
-`src/lib/email/` — nodemailer SMTP service + templates + a BetterAuth adapter used by `sendResetPassword`/`onPasswordReset` in `auth.ts`. Env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`. See `src/lib/email/README.md`.
+`src/lib/email/` — nodemailer SMTP service + templates + a BetterAuth adapter used by `sendResetPassword`/`onPasswordReset` in `auth.ts`. Env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`. See `docs/operacao/email-smtp.md`.
 
 ### UI
 
