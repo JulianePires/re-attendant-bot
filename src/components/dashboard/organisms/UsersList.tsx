@@ -31,11 +31,9 @@ export default function UsersList({ loggedInUserId }: { loggedInUserId: string }
     },
   });
 
-  console.log("Usuários:", users);
-
   const removerMutation = useMutation({
     mutationFn: async ({ id }: { id: string }) => {
-      return removerUsuario({ usuarioId: id, usuarioLogadoId: loggedInUserId });
+      return removerUsuario({ usuarioId: id });
     },
     onSuccess: () => {
       toast.success("Usuário removido com sucesso!");
@@ -93,27 +91,29 @@ export default function UsersList({ loggedInUserId }: { loggedInUserId: string }
             </div>
           </div>
 
-          <Modal
-            title="Confirmar Remoção"
-            actionLabel="Remover"
-            action={() => removerMutation.mutate({ id: user.id })}
-            isOpen={isCancelModalOpen}
-            trigger={
-              <Button
-                size="icon"
-                variant="ghost"
-                className="cursor-pointer text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
-                onClick={() => setIsCancelModalOpen(true)}
-              >
-                <Trash2 size={18} />
-              </Button>
-            }
-          >
-            <p>
-              Tem certeza que deseja remover o usuário <strong>{user.name}</strong>? Esta ação não
-              pode ser desfeita.
-            </p>
-          </Modal>
+          {user.id !== loggedInUserId && (
+            <Modal
+              title="Confirmar Remoção"
+              actionLabel="Remover"
+              action={() => removerMutation.mutate({ id: user.id })}
+              isOpen={isCancelModalOpen}
+              trigger={
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="cursor-pointer text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
+                  onClick={() => setIsCancelModalOpen(true)}
+                >
+                  <Trash2 size={18} />
+                </Button>
+              }
+            >
+              <p>
+                Tem certeza que deseja remover o usuário <strong>{user.name}</strong>? Esta ação não
+                pode ser desfeita.
+              </p>
+            </Modal>
+          )}
         </div>
       ))}
     </div>
