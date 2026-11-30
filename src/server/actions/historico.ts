@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { exigirEquipe } from "@/server/sessao";
 import { StatusAtendimento } from "@/types";
 import { startOfDay, endOfDay } from "date-fns";
 
@@ -11,6 +12,8 @@ import { startOfDay, endOfDay } from "date-fns";
  * Agora usa nomePaciente diretamente do modelo Atendimento
  */
 export async function obterHistoricoDoDia(data: string) {
+  await exigirEquipe();
+
   try {
     // Para evitar conflitos de fuso horário, utilizamos date-fns focando no dia exato
     const dataAlvo = new Date(data);

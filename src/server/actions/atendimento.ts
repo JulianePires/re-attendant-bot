@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { criarNotificacoesParaEquipe } from "@/server/fila";
+import { exigirEquipe } from "@/server/sessao";
 import { obterTurnoAtual } from "@/lib/utils/turnos";
 import { StatusAtendimento, TipoChamada, TipoChamadaValue } from "@/types";
 import { z } from "zod";
@@ -60,6 +61,8 @@ export async function registrarEEntrarNaFila(dados: {
 }
 
 export async function finalizarAtendimento(atendimentoId: string) {
+  await exigirEquipe();
+
   try {
     const atendimentoIdValidado = schemaAtendimentoId.parse(atendimentoId);
 
@@ -76,29 +79,9 @@ export async function finalizarAtendimento(atendimentoId: string) {
   }
 }
 
-/**
- * AÇÃO PÚBLICA PARA FINALIZAR ATENDIMENTOS
- * Permite finalizar atendimentos sem verificação de sessão
- * Utilizada pela tela pública /recepcao
- */
-export async function finalizarAtendimentoPublico(atendimentoId: string) {
-  try {
-    const atendimentoIdValidado = schemaAtendimentoId.parse(atendimentoId);
-
-    return await prisma.atendimento.update({
-      where: { id: atendimentoIdValidado },
-      data: {
-        status: StatusAtendimento.FINALIZADO,
-        finalizadoEm: new Date(),
-      },
-    });
-  } catch (error) {
-    console.error("[finalizarAtendimentoPublico]", error);
-    throw new Error("Não foi possível finalizar o atendimento.");
-  }
-}
-
 export async function obterFilaAtiva() {
+  await exigirEquipe();
+
   try {
     const atendimentos = await prisma.atendimento.findMany({
       where: { status: StatusAtendimento.AGUARDANDO },
@@ -148,6 +131,8 @@ export async function obterFilaPublica() {
 }
 
 export async function obterAtendimentosDoDia() {
+  await exigirEquipe();
+
   try {
     const turnoAtual = obterTurnoAtual(new Date());
 
@@ -179,6 +164,8 @@ export async function obterAtendimentosDoDia() {
 }
 
 export async function arquivarAtendimentosDoTurno() {
+  await exigirEquipe();
+
   try {
     const turnoAtual = obterTurnoAtual(new Date());
 
@@ -207,6 +194,8 @@ export async function arquivarAtendimentosDoTurno() {
 }
 
 export async function obterResumoAtendimento(atendimentoId: string) {
+  await exigirEquipe();
+
   try {
     const atendimentoIdValidado = schemaAtendimentoId.parse(atendimentoId);
 
