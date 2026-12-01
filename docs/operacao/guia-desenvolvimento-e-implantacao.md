@@ -121,3 +121,15 @@ Requisito (`docs/requisitos/`) → caso de uso (`docs/casos-de-uso/`) → spec c
 - Erros de runtime: logs da função na Vercel. Chamadas ao CRM geram linhas `crm.localizar` / `crm.confirmar` com categoria, status HTTP, duração e id de correlação, sem dados pessoais.
 - Fila sem atualização na TV: ver [rls-supabase.md](rls-supabase.md), seção 6.
 - E-mail de redefinição não chega: ver [email-smtp.md](email-smtp.md).
+- CI falhando: ver seção 10.
+
+## 10. Integração contínua (GitHub Actions)
+
+Decisão em [ADR 0005](../adr/0005-ci-obrigatorio-no-github-actions.md).
+
+- **O que roda:** `.github/workflows/ci.yml`, job `verificar`, em toda PR para a `main` e em todo push na `main`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm type-check`, `pnpm test run` e `pnpm build`, com Node 24 (o mesmo da Vercel).
+- **Reproduzir localmente:** rode os mesmos cinco comandos. O `--frozen-lockfile` falha se o `package.json` mudou sem `pnpm install`: faça o commit do `pnpm-lock.yaml` junto.
+- **Variáveis:** o build usa valores fictícios em formato válido, definidos no próprio workflow; o CI não tem secrets. Se o build local falhar com `Invalid supabaseUrl`, confira o formato de `NEXT_PUBLIC_SUPABASE_URL` no seu `.env`. Uma variável nova que o build exija no import entra no workflow, com valor fictício, e no `.env.example`.
+- **Check obrigatório:** o ruleset `main` (Settings → Rules → Rulesets) exige o check `verificar` e uma aprovação. Renomear o job quebra a regra: atualize os dois juntos.
+- **Emergência:** quem tem a função de administrador pode concluir o merge de uma PR ignorando as regras (bypass `pull_request`). Não há push direto na `main`. Registre o motivo na PR.
+- **Atualizar uma action:** as actions são fixadas pelo SHA do commit. Troque o SHA e o comentário da versão juntos, usando o SHA da tag no repositório oficial da action.

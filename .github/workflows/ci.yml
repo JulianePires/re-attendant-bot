@@ -1,0 +1,62 @@
+# Verificação obrigatória antes do merge na main (ADR 0005).
+# O job "verificar" é o check exigido pelo ruleset "main"; renomeá-lo quebra a regra.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Em PR, um push novo cancela o run anterior; na main, cada commit mergeado
+# mantém o próprio resultado.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: "0"
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Valores fictícios, mas em formato válido: o build só precisa que existam
+      # (supabase-client.ts lança no import sem eles) e não acessa banco nem rede.
+      # Nada aqui é segredo; o repositório é público (ADR 0005).
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.supabase.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: chave-anon-ficticia-do-ci
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: segredo-ficticio-do-ci-com-mais-de-32-caracteres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A versão do pnpm vem do campo packageManager do package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # Mesmo Node do projeto na Vercel (24.x).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tipos
+        run: pnpm type-check
+
+      - name: Testes
+        run: pnpm test run
+
+      - name: Build
+        run: pnpm build

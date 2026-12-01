@@ -4,12 +4,12 @@
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | Sistema             | `re-attendant-bot`, versão 4.0.1 (`package.json`)                                                 |
 | Documento           | Especificação de requisitos e definições do sistema (SyRS/SRS)                                    |
-| Versão do documento | 1.1                                                                                               |
+| Versão do documento | 1.2                                                                                               |
 | Data                | 2026-12-01                                                                                        |
 | Situação            | Rascunho para revisão. Os itens marcados **[A confirmar]** dependem da clínica ou de fornecedores |
 | Elaboração          | Equipe de desenvolvimento                                                                         |
 | Aprovação           | Clínica (cliente e controladora dos dados pessoais)                                               |
-| Base                | Código da `main` em 2026-12-01 (commit `610ac81`), REQ-001, UC-001 a UC-003, ADR 0001 a 0004      |
+| Base                | Código da `main` em 2026-12-01 (commit `e7d000c`), REQ-001, UC-001 a UC-003, ADR 0001 a 0005      |
 
 ### Histórico de revisões
 
@@ -17,6 +17,7 @@
 | ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1.0    | 2026-11-30 | Primeira versão consolidada. Substitui os documentos avulsos da raiz do repositório                                                                                         |
 | 1.1    | 2026-12-01 | NC-01 e NC-02 resolvidas (PRs #16 e #17): situação de RF-SIS-10 a 12, RF-SIS-15 a 17, RNF-SIS-18 e RNF-SIS-19 atualizada. Nova NC-13 (CPF da equipe devolvido ao navegador) |
+| 1.2    | 2026-12-01 | CI no GitHub Actions como verificação obrigatória antes do merge (ADR 0005): RNF-SIS-28 implementado, NC-08 parcial, seções 10.1, 10.3 e 10.4 atualizadas                   |
 
 ### Como usar este documento
 
@@ -399,15 +400,15 @@ Referências: ISO/IEC 27002:2022 (controles 5.15 controle de acesso, 8.5 autenti
 | RNF-SIS-24 | Cabeçalhos de segurança HTTP: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` e `frame-ancestors`.           | **Pendente** (NC-05)                                                                                                                                                     |
 | RNF-SIS-25 | A chave pública do Supabase só lê os atendimentos aguardando; nenhuma escrita é permitida a `anon` ou `authenticated` (`operacao/rls-supabase.md`).                                    | **[A confirmar em produção]**                                                                                                                                            |
 | RNF-SIS-26 | Registro de eventos de segurança (login, falha de login, troca de senha e de papel, remoção de usuário) com data, usuário e origem, sem senha nem token.                               | Pendente                                                                                                                                                                 |
-| RNF-SIS-27 | Dependências sem vulnerabilidade conhecida de severidade alta ou crítica (`pnpm audit` na CI).                                                                                         | Pendente (depende da CI, backlog)                                                                                                                                        |
+| RNF-SIS-27 | Dependências sem vulnerabilidade conhecida de severidade alta ou crítica (`pnpm audit` na CI).                                                                                         | Pendente: a CI existe, falta o passo `pnpm audit` (backlog)                                                                                                              |
 
 ### 7.7 Manutenibilidade
 
-| ID         | Requisito                                                                                                                 | Situação                                    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| RNF-SIS-28 | `pnpm lint`, `pnpm type-check` e `pnpm test run` passam sem erro em toda PR, como verificação obrigatória antes do merge. | Parcial: hooks locais; falta a CI (backlog) |
-| RNF-SIS-29 | Validação de entrada com schemas Zod compartilhados entre formulário e servidor.                                          | Implementado                                |
-| RNF-SIS-30 | Decisões de arquitetura registradas em ADR; mudança de comportamento só com spec e teste (fluxo da seção 10.4).           | Implementado desde a S1                     |
+| ID         | Requisito                                                                                                                 | Situação                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| RNF-SIS-28 | `pnpm lint`, `pnpm type-check` e `pnpm test run` passam sem erro em toda PR, como verificação obrigatória antes do merge. | Implementado: job `verificar` em `.github/workflows/ci.yml` (também roda `pnpm build`), exigido pelo ruleset `main` (ADR 0005) |
+| RNF-SIS-29 | Validação de entrada com schemas Zod compartilhados entre formulário e servidor.                                          | Implementado                                                                                                                   |
+| RNF-SIS-30 | Decisões de arquitetura registradas em ADR; mudança de comportamento só com spec e teste (fluxo da seção 10.4).           | Implementado desde a S1                                                                                                        |
 
 ### 7.8 Flexibilidade
 
@@ -554,14 +555,15 @@ O sistema não é prontuário eletrônico e não guarda dado clínico. Por isso 
 
 ### 10.1 Estratégia
 
-| Nível                   | Ferramenta                                                 | Alvo                                                                              | Situação               |
-| ----------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------- |
-| Unidade                 | Vitest                                                     | Regras puras: contrato do CRM, turnos, limitador, comprovante, hash               | Em uso                 |
-| Componente e integração | Vitest + Testing Library + jsdom; Prisma simulado          | Fluxos do totem, Server Actions, proxy, hooks Realtime                            | Em uso                 |
-| Aceitação               | Cenários Gherkin das specs, automatizados nos testes acima | Critérios de aceitação de cada card                                               | Em uso desde a S1      |
-| Ponta a ponta           | Playwright                                                 | Caminhos felizes do `/recepcao`, da TV e do `/recepcao-crm` com CRM simulado; axe | **Pendente** (backlog) |
-| Qualidade web           | Lighthouse CI                                              | Desempenho e acessibilidade das rotas públicas                                    | **Pendente** (backlog) |
-| Homologação             | Teste com a clínica e registros de teste do CRM            | UC-003; RNF-001.11 (9 de 10 concluem sem ajuda em até 60 s)                       | Em andamento           |
+| Nível                   | Ferramenta                                                 | Alvo                                                                              | Situação                |
+| ----------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------- |
+| Unidade                 | Vitest                                                     | Regras puras: contrato do CRM, turnos, limitador, comprovante, hash               | Em uso                  |
+| Componente e integração | Vitest + Testing Library + jsdom; Prisma simulado          | Fluxos do totem, Server Actions, proxy, hooks Realtime                            | Em uso                  |
+| Aceitação               | Cenários Gherkin das specs, automatizados nos testes acima | Critérios de aceitação de cada card                                               | Em uso desde a S1       |
+| Ponta a ponta           | Playwright                                                 | Caminhos felizes do `/recepcao`, da TV e do `/recepcao-crm` com CRM simulado; axe | **Pendente** (backlog)  |
+| Qualidade web           | Lighthouse CI                                              | Desempenho e acessibilidade das rotas públicas                                    | **Pendente** (backlog)  |
+| Integração contínua     | GitHub Actions (`.github/workflows/ci.yml`)                | Lint, tipos, testes e build em toda PR; check obrigatório antes do merge          | Em uso desde 2026-12-01 |
+| Homologação             | Teste com a clínica e registros de teste do CRM            | UC-003; RNF-001.11 (9 de 10 concluem sem ajuda em até 60 s)                       | Em andamento            |
 
 ### 10.2 Técnicas de projeto de teste
 
@@ -571,19 +573,19 @@ Partição de equivalência, valor limite, tabela de decisão (status HTTP × co
 
 - 23 arquivos de teste, **490 testes, todos passando** (`pnpm test run`).
 - Cobertura concentrada no check-in integrado, no proxy, nas ações da fila e no módulo de e-mail. Desde 2026-12-01, a autorização das ações do painel e da gestão de usuários tem testes (`autorizacao-painel.test.ts`, `usuarios.test.ts`); as telas do painel, da TV, do monitor e da gestão de usuários continuam sem testes automatizados.
-- Não há CI: as verificações rodam nos hooks locais e manualmente (NC-08).
+- Desde 2026-12-01, a CI (GitHub Actions, ADR 0005) roda lint, tipos, testes e build em toda PR e bloqueia o merge se algum falhar. Ainda faltam e2e e auditoria de acessibilidade (NC-08).
 
 ### 10.4 Processo de desenvolvimento e gestão de configuração (ISO/IEC/IEEE 12207)
 
-| Processo                | Prática                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Definição de requisitos | REQ → UC → spec com cenários Gherkin (`docs/`)                                                                                  |
-| Decisão de arquitetura  | ADR em `docs/adr/`                                                                                                              |
-| Implementação           | TDD por card; PR com até 20 arquivos                                                                                            |
-| Verificação             | Auditoria de testes e revisão independente antes da PR; lint, tipos e testes                                                    |
-| Gestão de configuração  | Git com `main` protegida por PR; Conventional Commits (commitlint); versões fixadas em `pnpm-lock.yaml`; migrations versionadas |
-| Implantação             | Vercel; migrations aplicadas manualmente (`operacao/guia-desenvolvimento-e-implantacao.md`)                                     |
-| Gestão de backlog       | `docs/specs/backlog.md`: todo item tem origem e destino                                                                         |
+| Processo                | Prática                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Definição de requisitos | REQ → UC → spec com cenários Gherkin (`docs/`)                                                                                                                                  |
+| Decisão de arquitetura  | ADR em `docs/adr/`                                                                                                                                                              |
+| Implementação           | TDD por card; PR com até 20 arquivos                                                                                                                                            |
+| Verificação             | Auditoria de testes e revisão independente antes da PR; lint, tipos, testes e build na CI, obrigatórios para o merge (ADR 0005)                                                 |
+| Gestão de configuração  | Git com `main` protegida por ruleset (PR com uma aprovação e check `verificar`); Conventional Commits (commitlint); versões fixadas em `pnpm-lock.yaml`; migrations versionadas |
+| Implantação             | Vercel; migrations aplicadas manualmente (`operacao/guia-desenvolvimento-e-implantacao.md`)                                                                                     |
+| Gestão de backlog       | `docs/specs/backlog.md`: todo item tem origem e destino                                                                                                                         |
 
 ### 10.5 Critérios de aceite de uma entrega
 
@@ -610,7 +612,7 @@ Severidade pela combinação de impacto e facilidade de exploração, no espíri
 | NC-05 | Média       | A aplicação não define cabeçalhos de segurança HTTP (`next.config.ts` não tem `headers()`).                                                                                                                                                                                                                                                                                                                                                                                       | RNF-SIS-24                                           | Configurar CSP, HSTS, `frame-ancestors`, `Referrer-Policy`, `Permissions-Policy` e `nosniff`                            |
 | NC-06 | Média       | `prisma/seed.ts` cria o admin inicial com senha fixa no código e a imprime no console.                                                                                                                                                                                                                                                                                                                                                                                            | RNF-SIS-23                                           | Gerar senha aleatória ou exigir redefinição no primeiro acesso; confirmar que a senha padrão não está ativa em produção |
 | NC-07 | Baixa       | Dados pessoais em logs: e-mails em `src/lib/email/service.ts`, `adapter.ts` e `server/actions/password-reset.ts`; lista de usuários em `UsersList.tsx`; payload do Realtime (nome, `consultaHash`) no console do navegador (`useRealtimeQueue`, `useNotificationListener`).                                                                                                                                                                                                       | LGPD art. 6º, III                                    | Registrar só identificadores; retirar logs de depuração                                                                 |
-| NC-08 | Média       | Sem CI, sem testes ponta a ponta e sem auditoria de acessibilidade. Telas do painel, da TV, do monitor e da gestão de usuários sem testes automatizados.                                                                                                                                                                                                                                                                                                                          | RNF-SIS-08, RNF-SIS-28                               | Cards de CI, e2e e Lighthouse do backlog                                                                                |
+| NC-08 | Média       | **Parcial desde 2026-12-01:** a CI existe (ADR 0005). Faltam testes ponta a ponta e auditoria de acessibilidade. Telas do painel, da TV, do monitor e da gestão de usuários sem testes automatizados.                                                                                                                                                                                                                                                                             | RNF-SIS-08, RNF-SIS-28                               | Cards de e2e e Lighthouse do backlog                                                                                    |
 | NC-09 | Média       | Sem aviso de privacidade (transparência) nos totens, na TV e no login, e sem indicação do canal do encarregado.                                                                                                                                                                                                                                                                                                                                                                   | LGPD arts. 6º, VI, 9º e 41                           | Texto curto no totem e link para a política da clínica                                                                  |
 | NC-10 | Média       | Backup e restauro não documentados nem testados. O arquivo `backup_20260414_165211.sql`, na raiz, está vazio.                                                                                                                                                                                                                                                                                                                                                                     | RNF-SIS-16                                           | Confirmar o plano de backup do Supabase, testar um restauro e remover o arquivo vazio                                   |
 | NC-11 | Média       | Turnos e histórico usam o fuso do servidor (`getHours()`, `startOfDay`). As funções da Vercel rodam em UTC, salvo configuração. Se for o caso, o turno da manhã seria calculado como 03:00 a 08:59 no horário de Brasília. **[A confirmar no ambiente de produção]**                                                                                                                                                                                                              | RN-SIS-03, RF-SIS-11, RF-SIS-12                      | Calcular os turnos explicitamente em America/Sao_Paulo e cobrir com teste                                               |

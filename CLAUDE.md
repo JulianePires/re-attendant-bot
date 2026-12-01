@@ -31,6 +31,8 @@ Tests: Vitest + jsdom + Testing Library, globals enabled, setup in `src/test/set
 
 Git hooks: pre-commit runs `lint-staged` (eslint --fix + prettier); commit-msg runs commitlint — Conventional Commits with types `feat|fix|docs|style|refactor|test|chore|ci|perf|revert`, **lower-case subject**, header ≤ 100 chars (e.g. `feat(monitor): ...`).
 
+CI: `.github/workflows/ci.yml` (job `verificar`, Node 24) runs install `--frozen-lockfile`, lint, type-check, `test run` and build on every PR to `main`; the `main` ruleset makes it a required check (ADR 0005). The build uses fake env values defined in the workflow, so a new env var read at import time must be added there too.
+
 ## Architecture
 
 ### Interfaces / routes (`src/lib/constants.ts` → `APP_ROUTES`)
