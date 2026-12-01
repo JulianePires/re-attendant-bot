@@ -4,12 +4,12 @@
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | Sistema             | `re-attendant-bot`, versão 4.0.1 (`package.json`)                                                 |
 | Documento           | Especificação de requisitos e definições do sistema (SyRS/SRS)                                    |
-| Versão do documento | 1.2                                                                                               |
+| Versão do documento | 1.3                                                                                               |
 | Data                | 2026-12-01                                                                                        |
 | Situação            | Rascunho para revisão. Os itens marcados **[A confirmar]** dependem da clínica ou de fornecedores |
 | Elaboração          | Equipe de desenvolvimento                                                                         |
 | Aprovação           | Clínica (cliente e controladora dos dados pessoais)                                               |
-| Base                | Código da `main` em 2026-12-01 (commit `e7d000c`), REQ-001, UC-001 a UC-003, ADR 0001 a 0005      |
+| Base                | Código da `main` em 2026-12-01, REQ-001, UC-001 a UC-003, ADR 0001 a 0006                         |
 
 ### Histórico de revisões
 
@@ -18,6 +18,7 @@
 | 1.0    | 2026-11-30 | Primeira versão consolidada. Substitui os documentos avulsos da raiz do repositório                                                                                         |
 | 1.1    | 2026-12-01 | NC-01 e NC-02 resolvidas (PRs #16 e #17): situação de RF-SIS-10 a 12, RF-SIS-15 a 17, RNF-SIS-18 e RNF-SIS-19 atualizada. Nova NC-13 (CPF da equipe devolvido ao navegador) |
 | 1.2    | 2026-12-01 | CI no GitHub Actions como verificação obrigatória antes do merge (ADR 0005): RNF-SIS-28 implementado, NC-08 parcial, seções 10.1, 10.3 e 10.4 atualizadas                   |
+| 1.3    | 2026-12-01 | Merge na `main` sem aprovação humana, com revisão pelo `/nos-core:review` (ADR 0006): seção 10.4 atualizada; ADRs 0005 e 0006 incluídos na seção 8.6                        |
 
 ### Como usar este documento
 
@@ -488,12 +489,14 @@ Guia: `operacao/guia-desenvolvimento-e-implantacao.md`.
 
 ### 8.6 Decisões de arquitetura
 
-| ADR  | Decisão                                                                                                               |
-| ---- | --------------------------------------------------------------------------------------------------------------------- |
-| 0001 | Autorização do totem de teste por chave de ativação e cookie assinado, verificada na página e nas ações, não no proxy |
-| 0002 | Sem nova tentativa automática na localização do CRM                                                                   |
-| 0003 | Comprovante cifrado do agendamento entre localizar e confirmar                                                        |
-| 0004 | Vínculo do atendimento com a consulta por `consultaHash` (SHA-256), nunca o id puro                                   |
+| ADR  | Decisão                                                                                                                                          |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0001 | Autorização do totem de teste por chave de ativação e cookie assinado, verificada na página e nas ações, não no proxy                            |
+| 0002 | Sem nova tentativa automática na localização do CRM                                                                                              |
+| 0003 | Comprovante cifrado do agendamento entre localizar e confirmar                                                                                   |
+| 0004 | Vínculo do atendimento com a consulta por `consultaHash` (SHA-256), nunca o id puro                                                              |
+| 0005 | CI obrigatório no GitHub Actions (lint, tipos, testes e build) antes do merge, com variáveis fictícias no build e actions fixadas por SHA        |
+| 0006 | Merge na `main` sem aprovação humana; revisão independente pelo `/nos-core:review`; bypass de admin só para emergência (substitui 0005 em parte) |
 
 ---
 
@@ -577,15 +580,15 @@ Partição de equivalência, valor limite, tabela de decisão (status HTTP × co
 
 ### 10.4 Processo de desenvolvimento e gestão de configuração (ISO/IEC/IEEE 12207)
 
-| Processo                | Prática                                                                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Definição de requisitos | REQ → UC → spec com cenários Gherkin (`docs/`)                                                                                                                                  |
-| Decisão de arquitetura  | ADR em `docs/adr/`                                                                                                                                                              |
-| Implementação           | TDD por card; PR com até 20 arquivos                                                                                                                                            |
-| Verificação             | Auditoria de testes e revisão independente antes da PR; lint, tipos, testes e build na CI, obrigatórios para o merge (ADR 0005)                                                 |
-| Gestão de configuração  | Git com `main` protegida por ruleset (PR com uma aprovação e check `verificar`); Conventional Commits (commitlint); versões fixadas em `pnpm-lock.yaml`; migrations versionadas |
-| Implantação             | Vercel; migrations aplicadas manualmente (`operacao/guia-desenvolvimento-e-implantacao.md`)                                                                                     |
-| Gestão de backlog       | `docs/specs/backlog.md`: todo item tem origem e destino                                                                                                                         |
+| Processo                | Prática                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Definição de requisitos | REQ → UC → spec com cenários Gherkin (`docs/`)                                                                                                                                                                      |
+| Decisão de arquitetura  | ADR em `docs/adr/`                                                                                                                                                                                                  |
+| Implementação           | TDD por card; PR com até 20 arquivos                                                                                                                                                                                |
+| Verificação             | Auditoria de testes; revisão independente antes do merge (`/nos-core:review`, ADR 0006); lint, tipos, testes e build na CI, obrigatórios para o merge (ADR 0005)                                                    |
+| Gestão de configuração  | Git com `main` protegida por ruleset (PR obrigatória, só squash, check `verificar`, sem aprovação humana: ADR 0006); Conventional Commits (commitlint); versões fixadas em `pnpm-lock.yaml`; migrations versionadas |
+| Implantação             | Vercel; migrations aplicadas manualmente (`operacao/guia-desenvolvimento-e-implantacao.md`)                                                                                                                         |
+| Gestão de backlog       | `docs/specs/backlog.md`: todo item tem origem e destino                                                                                                                                                             |
 
 ### 10.5 Critérios de aceite de uma entrega
 

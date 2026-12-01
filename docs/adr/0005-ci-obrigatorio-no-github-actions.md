@@ -1,6 +1,6 @@
 # 0005 · CI obrigatório no GitHub Actions antes do merge na `main`
 
-**Status:** Aceita · **Data:** 2026-12-01
+**Status:** Aceita · Substituída em parte por 0006 (aprovação na PR) · **Data:** 2026-12-01
 **Motivada por:** backlog ("Configurar CI no GitHub Actions") · NC-08 · RNF-SIS-08
 
 ## Contexto
