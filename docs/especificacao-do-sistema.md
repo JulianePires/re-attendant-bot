@@ -9,7 +9,7 @@
 | Situação            | Rascunho para revisão. Os itens marcados **[A confirmar]** dependem da clínica ou de fornecedores |
 | Elaboração          | Equipe de desenvolvimento                                                                         |
 | Aprovação           | Clínica (cliente e controladora dos dados pessoais)                                               |
-| Base                | Código da `main` em 2026-12-01 (commit `e7d000c`), REQ-001, UC-001 a UC-003, ADR 0001 a 0006      |
+| Base                | Código da `main` em 2026-12-01, REQ-001, UC-001 a UC-003, ADR 0001 a 0006                         |
 
 ### Histórico de revisões
 
@@ -585,7 +585,7 @@ Partição de equivalência, valor limite, tabela de decisão (status HTTP × co
 | Definição de requisitos | REQ → UC → spec com cenários Gherkin (`docs/`)                                                                                                                                                                      |
 | Decisão de arquitetura  | ADR em `docs/adr/`                                                                                                                                                                                                  |
 | Implementação           | TDD por card; PR com até 20 arquivos                                                                                                                                                                                |
-| Verificação             | Auditoria de testes e revisão independente antes da PR; lint, tipos, testes e build na CI, obrigatórios para o merge (ADR 0005)                                                                                     |
+| Verificação             | Auditoria de testes; revisão independente antes do merge (`/nos-core:review`, ADR 0006); lint, tipos, testes e build na CI, obrigatórios para o merge (ADR 0005)                                                    |
 | Gestão de configuração  | Git com `main` protegida por ruleset (PR obrigatória, só squash, check `verificar`, sem aprovação humana: ADR 0006); Conventional Commits (commitlint); versões fixadas em `pnpm-lock.yaml`; migrations versionadas |
 | Implantação             | Vercel; migrations aplicadas manualmente (`operacao/guia-desenvolvimento-e-implantacao.md`)                                                                                                                         |
 | Gestão de backlog       | `docs/specs/backlog.md`: todo item tem origem e destino                                                                                                                                                             |
