@@ -43,10 +43,7 @@ export function Sidebar() {
       </div>
 
       {/* Navegação principal */}
-      <nav
-        className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4"
-        aria-label="Navegacao do admin"
-      >
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Navegacao do admin">
         {itensNav.map(({ href, label, icone: Icone }) => {
           // Correspondência exata para a rota base evita que Dashboard
           // fique ativo em todas as sub-rotas do admin
