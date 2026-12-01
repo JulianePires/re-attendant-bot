@@ -28,7 +28,7 @@ Lint, tipos, testes e build só rodavam nos hooks locais e à mão, e o merge na
 - Renomear o job `verificar` quebra a regra do ruleset: atualize os dois juntos.
 - Atualizar uma action exige trocar o SHA (manual, ou Dependabot quando houver).
 - O bypass da integração com id 946600 no ruleset não foi alterado; identificar qual app é e se o bypass ainda é necessário.
-- `prettier --check` fica fora até os arquivos de `docs/` serem formatados (card no backlog).
+- `pnpm format:check` entrou no job `verificar` em 2026-12-01, junto do `.gitattributes` que fixa LF (a falha em massa no Windows era CRLF do checkout, não formatação).
 - **Gatilho de revisão:** testes e2e (Playwright) ou Lighthouse entrarem no CI; o build passar a precisar de banco ou de rede; contribuições frequentes de fork.
 
 ## Fonte

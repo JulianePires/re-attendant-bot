@@ -100,7 +100,9 @@ export async function sendEmail(
 
     // Retry automático
     if (retryCount < emailConfig.validation.maxRetries) {
-      console.log(`🔄 Tentando novamente... (${retryCount + 1}/${emailConfig.validation.maxRetries})`);
+      console.log(
+        `🔄 Tentando novamente... (${retryCount + 1}/${emailConfig.validation.maxRetries})`
+      );
       // Aguarda 2 segundos antes de tentar novamente
       await new Promise((resolve) => setTimeout(resolve, 2000));
       return sendEmail(options, retryCount + 1);

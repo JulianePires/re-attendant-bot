@@ -1,0 +1,3 @@
+# LF no repositório e no checkout, inclusive no Windows: o Prettier (e o `format:check` do CI)
+# espera LF, e o core.autocrlf=true do Windows gravaria CRLF na cópia local.
+* text=auto eol=lf

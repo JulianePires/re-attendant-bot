@@ -18,7 +18,11 @@ const DatePicker: React.FC<DatePickerProps> = ({ value, onChange }) => {
       <FieldLabel htmlFor="date-picker-simple">Data</FieldLabel>
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" id="date-picker-simple" className="justify-start font-normal cursor-pointer">
+          <Button
+            variant="outline"
+            id="date-picker-simple"
+            className="cursor-pointer justify-start font-normal"
+          >
             {value ? (
               format(value, "PPP", {
                 locale: ptBR,

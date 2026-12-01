@@ -127,8 +127,9 @@ Requisito (`docs/requisitos/`) → caso de uso (`docs/casos-de-uso/`) → spec c
 
 Decisão em [ADR 0005](../adr/0005-ci-obrigatorio-no-github-actions.md).
 
-- **O que roda:** `.github/workflows/ci.yml`, job `verificar`, em toda PR para a `main` e em todo push na `main`: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm type-check`, `pnpm test run` e `pnpm build`, com Node 24 (o mesmo da Vercel).
-- **Reproduzir localmente:** rode os mesmos cinco comandos. O `--frozen-lockfile` falha se o `package.json` mudou sem `pnpm install`: faça o commit do `pnpm-lock.yaml` junto.
+- **O que roda:** `.github/workflows/ci.yml`, job `verificar`, em toda PR para a `main` e em todo push na `main`: `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm lint`, `pnpm type-check`, `pnpm test run` e `pnpm build`, com Node 24 (o mesmo da Vercel).
+- **Reproduzir localmente:** rode os mesmos seis comandos. O `--frozen-lockfile` falha se o `package.json` mudou sem `pnpm install`: faça o commit do `pnpm-lock.yaml` junto. Se o `format:check` falhar, rode `pnpm format`.
+- **Fim de linha:** o `.gitattributes` fixa LF, inclusive no checkout do Windows, porque o Prettier espera LF. Um clone feito antes dele pode estar em CRLF, e aí o `format:check` acusa quase todos os arquivos. Com a árvore limpa, regrave a cópia local com `git rm -r --cached -q . && git reset --hard` (o `reset --hard` descarta alterações não commitadas; arquivos não rastreados ficam intactos).
 - **Variáveis:** o build usa valores fictícios em formato válido, definidos no próprio workflow; o CI não tem secrets. Se o build local falhar com `Invalid supabaseUrl`, confira o formato de `NEXT_PUBLIC_SUPABASE_URL` no seu `.env`. Uma variável nova que o build exija no import entra no workflow, com valor fictício, e no `.env.example`.
 - **Check obrigatório:** o ruleset `main` (Settings → Rules → Rulesets) exige o check `verificar` e uma aprovação. Renomear o job quebra a regra: atualize os dois juntos.
 - **Emergência:** quem tem a função de administrador pode concluir o merge de uma PR ignorando as regras (bypass `pull_request`). Não há push direto na `main`. Registre o motivo na PR.
