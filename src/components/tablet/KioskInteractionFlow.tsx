@@ -63,10 +63,7 @@ export function KioskInteractionFlow({ handleToggleTalking }: KioskInteractionFl
 
   // Ajusta altura ao tamanho do viewport visual (teclado virtual no mobile/tablet)
   useEffect(() => {
-    if (step !== "FORM") {
-      setViewportHeight(null);
-      return;
-    }
+    if (step !== "FORM") return;
 
     const vv = window.visualViewport;
     if (!vv) return;
@@ -76,9 +73,12 @@ export function KioskInteractionFlow({ handleToggleTalking }: KioskInteractionFl
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
 
+    // O reset fica na limpeza, e não no corpo do efeito (regra react-hooks/set-state-in-effect):
+    // ao sair do formulário, a próxima entrada não começa com a altura antiga.
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      setViewportHeight(null);
     };
   }, [step]);
 
