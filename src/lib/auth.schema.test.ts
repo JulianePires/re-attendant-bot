@@ -2,17 +2,21 @@ import { Prisma } from "@prisma/client";
 import { getAuthTables } from "better-auth/db";
 import { describe, expect, it, vi } from "vitest";
 
-// Só as bordas externas: banco e SMTP. A config do auth é a real.
-vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+// Só as bordas externas: banco e SMTP. A config do auth e o prismaAdapter são reais.
+// O PrismaClient é real mas lazy: com esta URL falsa nenhuma conexão é aberta, e o teste
+// só dispara rotas que não consultam o banco. Ele expõe o _runtimeDataModel que o adapter
+// usa na verificação de schema em runtime.
+vi.hoisted(() => {
+  process.env.DATABASE_URL =
+    "postgresql://usuario-falso:senha-falsa@banco-inexistente.invalid:5432/falso";
+});
+vi.mock("@/lib/prisma", async () => {
+  const { PrismaClient } = await import("@prisma/client");
+  return { prisma: new PrismaClient() };
+});
 vi.mock("./email", () => ({ betterAuthEmailAdapter: {} }));
 
 import { auth } from "./auth";
-
-// Campos que o BetterAuth declara mas que ficam de fora do schema do Prisma de propósito.
-// session.impersonatedBy: vem do plugin admin; a impersonação não é usada no sistema.
-const CAMPOS_FORA_DO_SCHEMA: Record<string, string[]> = {
-  session: ["impersonatedBy"],
-};
 
 // Derivada da config real: um plugin novo que crie tabela passa a ser checado sem editar o teste.
 const TABELAS = Object.keys(getAuthTables(auth.options));
@@ -22,7 +26,7 @@ function camposDoBetterAuth(tabela: string): string[] {
   return Object.entries(def.fields).map(([chave, campo]) => campo.fieldName ?? chave);
 }
 
-function modelPrisma(tabela: string) {
+function modeloPrisma(tabela: string) {
   const model = Prisma.dmmf.datamodel.models.find((m) => m.dbName === tabela);
   if (!model) throw new Error(`Tabela "${tabela}" sem model no schema.prisma (@@map)`);
   return model;
@@ -30,12 +34,9 @@ function modelPrisma(tabela: string) {
 
 describe("contrato entre o BetterAuth e o schema.prisma", () => {
   it.each(TABELAS)("tabela %s: todo campo exigido pelo BetterAuth existe no model", (tabela) => {
-    const noPrisma = modelPrisma(tabela).fields.map((f) => f.name);
-    const ignorados = CAMPOS_FORA_DO_SCHEMA[tabela] ?? [];
+    const noPrisma = modeloPrisma(tabela).fields.map((f) => f.name);
 
-    const faltando = camposDoBetterAuth(tabela).filter(
-      (c) => !noPrisma.includes(c) && !ignorados.includes(c)
-    );
+    const faltando = camposDoBetterAuth(tabela).filter((c) => !noPrisma.includes(c));
 
     expect(faltando, `tabela "${tabela}": campos sem coluna no schema.prisma`).toEqual([]);
   });
@@ -45,7 +46,7 @@ describe("contrato entre o BetterAuth e o schema.prisma", () => {
     (tabela) => {
       const doAuth = camposDoBetterAuth(tabela);
 
-      const obrigatoriosOrfaos = modelPrisma(tabela)
+      const obrigatoriosOrfaos = modeloPrisma(tabela)
         .fields.filter((f) => f.kind !== "object" && f.isRequired && !f.hasDefaultValue && !f.isId)
         .map((f) => f.name)
         .filter((nome) => !doAuth.includes(nome));
@@ -58,7 +59,7 @@ describe("contrato entre o BetterAuth e o schema.prisma", () => {
   );
 
   it.each(TABELAS)("tabela %s: campo unique do BetterAuth tem @unique no model", (tabela) => {
-    const model = modelPrisma(tabela);
+    const model = modeloPrisma(tabela);
     const def = getAuthTables(auth.options)[tabela];
     const semUnique = Object.entries(def.fields)
       .filter(([, campo]) => campo.unique)
@@ -75,13 +76,12 @@ describe("contrato entre o BetterAuth e o schema.prisma", () => {
     expect(TABELAS).toEqual(expect.arrayContaining(["user", "session", "account", "verification"]));
   });
 
-  it.each(Object.entries(CAMPOS_FORA_DO_SCHEMA).flatMap(([t, cs]) => cs.map((c) => [t, c])))(
-    "exceção %s.%s continua necessária (declarada pelo BetterAuth e ausente do model)",
-    (tabela, campo) => {
-      const noPrisma = modelPrisma(tabela).fields.map((f) => f.name);
+  it("responde a rota de auth sem SCHEMA_MISMATCH com o prismaAdapter real", async () => {
+    const resposta = await auth.handler(new Request("http://localhost:3000/api/auth/get-session"));
+    const corpo = await resposta.text();
 
-      expect(camposDoBetterAuth(tabela), `${tabela}.${campo} saiu do BetterAuth`).toContain(campo);
-      expect(noPrisma, `${tabela}.${campo} entrou no schema.prisma`).not.toContain(campo);
-    }
-  );
+    expect(corpo).not.toContain("SCHEMA_MISMATCH");
+    expect(corpo).not.toContain("impersonatedBy");
+    expect(resposta.status).not.toBe(500);
+  });
 });

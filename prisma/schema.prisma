@@ -20,9 +20,9 @@ datasource db {
 // ================================================================
 
 model User {
-  id            String    @id
+  id            String   @id
   name          String
-  email         String?   @unique
+  email         String?  @unique
   emailVerified Boolean
   image         String?
   createdAt     DateTime
@@ -31,9 +31,9 @@ model User {
   // Campos adicionados pelo plugin de Admin do BetterAuth para RBAC.
   // Role estritamente para profissionais: 'admin' | 'profissional'
   // Pacientes NÃO são mais usuários do sistema
-  role      String?   @default("profissional")
-  banned    Boolean?
-  banReason String?
+  role       String?   @default("profissional")
+  banned     Boolean?
+  banReason  String?
   banExpires DateTime?
 
   // Campos customizados da clínica (apenas para profissionais)
@@ -49,15 +49,17 @@ model User {
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String   @unique
-  createdAt DateTime
-  updatedAt DateTime
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id
+  expiresAt      DateTime
+  token          String   @unique
+  createdAt      DateTime
+  updatedAt      DateTime
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  // Exigido pelo plugin admin: o BetterAuth 1.7 recusa toda requisição se faltar coluna declarada.
+  impersonatedBy String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("session")
 }
@@ -102,22 +104,22 @@ enum TipoNotificacao {
 }
 
 model Notificacao {
-  id        String   @id @default(cuid())
-  titulo    String
-  mensagem  String
-  tipo      TipoNotificacao @default(NORMAL)
-  lida      Boolean  @default(false)
-  criadoEm  DateTime @default(now())
+  id       String          @id @default(cuid())
+  titulo   String
+  mensagem String
+  tipo     TipoNotificacao @default(NORMAL)
+  lida     Boolean         @default(false)
+  criadoEm DateTime        @default(now())
 
   usuarioId String
-  usuario   User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario   User   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@map("notificacao")
 }
 
 model Atendimento {
-  id         String   @id @default(cuid())
-  
+  id String @id @default(cuid())
+
   // Nome do paciente armazenado diretamente (sem relação com User)
   nomePaciente String
 
@@ -126,9 +128,9 @@ model Atendimento {
   // Máquina de estados simples: 'aguardando' | 'finalizado'
   status      String @default("aguardando")
 
-  criadoEm    DateTime  @default(now())
-  finalizadoEm DateTime?
-  arquivadoTurno Boolean @default(false)
+  criadoEm       DateTime  @default(now())
+  finalizadoEm   DateTime?
+  arquivadoTurno Boolean   @default(false)
 
   // Hash SHA-256 do consulta_id do CRM (totem de teste, ADR 0004). Só o hash: a TV
   // lê esta tabela com a chave pública. Único: um atendimento por consulta.

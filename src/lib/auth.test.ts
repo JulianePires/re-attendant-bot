@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Só as bordas externas são trocadas: banco (memória no lugar do Prisma) e SMTP.
 // A config do `auth` é a real, que é o que o teste caracteriza.
-const { db, email } = vi.hoisted(() => ({
-  db: {} as Record<string, unknown[]>,
-  email: {
+const { bancoMemoria, emailMock } = vi.hoisted(() => ({
+  bancoMemoria: {} as Record<string, unknown[]>,
+  emailMock: {
     sendPasswordResetEmail: vi.fn(),
     sendPasswordChangedEmail: vi.fn(),
   },
@@ -12,10 +12,10 @@ const { db, email } = vi.hoisted(() => ({
 
 vi.mock("better-auth/adapters/prisma", async () => {
   const { memoryAdapter } = await import("better-auth/adapters/memory");
-  return { prismaAdapter: () => memoryAdapter(db) };
+  return { prismaAdapter: () => memoryAdapter(bancoMemoria) };
 });
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
-vi.mock("./email", () => ({ betterAuthEmailAdapter: email }));
+vi.mock("./email", () => ({ betterAuthEmailAdapter: emailMock }));
 
 import { auth } from "./auth";
 
@@ -29,35 +29,36 @@ function novoEmail() {
 
 async function cadastrar(role?: "admin" | "profissional") {
   const emailUsuario = novoEmail();
+  const cpf = `000000000${contador}`;
   const resposta = await auth.api.signUpEmail({
     body: {
       email: emailUsuario,
       password: SENHA,
       name: "Maria Souza",
-      cpf: `000000000${contador}`,
+      cpf,
     },
   });
   // Papel gravado direto no banco: o plugin admin não deixa o próprio cadastro escolher o papel.
   if (role) {
-    const usuario = (db.user as { id: string; role?: string }[]).find(
+    const usuario = (bancoMemoria.user as { id: string; role?: string }[]).find(
       (u) => u.id === resposta.user.id
     );
     usuario!.role = role;
   }
-  return { email: emailUsuario, id: resposta.user.id, resposta };
+  return { email: emailUsuario, id: resposta.user.id, cpf, resposta };
 }
 
 async function entrar(emailUsuario: string) {
-  const { headers, response } = await auth.api.signInEmail({
+  const { headers, response: resposta } = await auth.api.signInEmail({
     body: { email: emailUsuario, password: SENHA },
     returnHeaders: true,
   });
   const cookie = (headers.getSetCookie() as string[]).map((c) => c.split(";")[0]).join("; ");
-  return { cookie, headers, response, reqHeaders: new Headers({ cookie }) };
+  return { cookie, headers, resposta, reqHeaders: new Headers({ cookie }) };
 }
 
 beforeEach(() => {
-  for (const tabela of ["user", "session", "account", "verification"]) db[tabela] = [];
+  for (const tabela of ["user", "session", "account", "verification"]) bancoMemoria[tabela] = [];
   vi.clearAllMocks();
 });
 
@@ -76,10 +77,10 @@ describe("auth: CPF não vaza para o cliente (NC-13/LGPD)", () => {
   it("não inclui cpf no usuário devolvido por signInEmail", async () => {
     const { email: e } = await cadastrar();
 
-    const { response } = await entrar(e);
+    const { resposta } = await entrar(e);
 
-    expect(response.user.email).toBe(e);
-    expect(response.user).not.toHaveProperty("cpf");
+    expect(resposta.user.email).toBe(e);
+    expect(resposta.user).not.toHaveProperty("cpf");
   });
 
   it("não inclui cpf em auth.api.getSession", async () => {
@@ -96,22 +97,22 @@ describe("auth: CPF não vaza para o cliente (NC-13/LGPD)", () => {
     const { email: e } = await cadastrar();
     const { cookie } = await entrar(e);
 
-    const res = await auth.handler(
+    const respostaHttp = await auth.handler(
       new Request("http://localhost:3000/api/auth/get-session", { headers: { cookie } })
     );
-    const texto = await res.text();
+    const texto = await respostaHttp.text();
 
-    expect(res.status).toBe(200);
+    expect(respostaHttp.status).toBe(200);
     expect(texto).toContain(e);
     expect(texto).not.toContain("cpf");
   });
 
   it("grava o cpf no banco apesar de não devolvê-lo", async () => {
-    const { id } = await cadastrar();
+    const { id, cpf } = await cadastrar();
 
-    const gravado = (db.user as { id: string; cpf?: string }[]).find((u) => u.id === id);
+    const gravado = (bancoMemoria.user as { id: string; cpf?: string }[]).find((u) => u.id === id);
 
-    expect(gravado?.cpf).toMatch(/^000000000\d+$/);
+    expect(gravado?.cpf).toBe(cpf);
   });
 });
 
@@ -145,8 +146,8 @@ describe("auth: redefinição de senha", () => {
   it("envia o e-mail de redefinição ao usuário com url e token", async () => {
     const e = await pedirReset();
 
-    expect(email.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
-    const [destino, dados] = email.sendPasswordResetEmail.mock.calls[0];
+    expect(emailMock.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    const [destino, dados] = emailMock.sendPasswordResetEmail.mock.calls[0];
     expect(destino).toBe(e);
     expect(dados.name).toBe("Maria Souza");
     expect(dados.token).toEqual(expect.any(String));
@@ -155,17 +156,17 @@ describe("auth: redefinição de senha", () => {
 
   it("envia o e-mail de senha alterada ao concluir resetPassword", async () => {
     const e = await pedirReset();
-    const { token } = email.sendPasswordResetEmail.mock.calls[0][1];
+    const { token } = emailMock.sendPasswordResetEmail.mock.calls[0][1];
 
     await auth.api.resetPassword({ body: { newPassword: "nova-senha-456", token } });
 
-    expect(email.sendPasswordChangedEmail).toHaveBeenCalledWith(e, "Maria Souza");
+    expect(emailMock.sendPasswordChangedEmail).toHaveBeenCalledWith(e, "Maria Souza");
   });
 
   it("conclui o reset com sucesso mesmo se o e-mail de confirmação falhar", async () => {
     await pedirReset();
-    const { token } = email.sendPasswordResetEmail.mock.calls[0][1];
-    email.sendPasswordChangedEmail.mockRejectedValueOnce(new Error("SMTP fora do ar"));
+    const { token } = emailMock.sendPasswordResetEmail.mock.calls[0][1];
+    emailMock.sendPasswordChangedEmail.mockRejectedValueOnce(new Error("SMTP fora do ar"));
     const erroLog = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const resultado = await auth.api.resetPassword({
