@@ -22,7 +22,7 @@ datasource db {
 model User {
   id            String   @id
   name          String
-  email         String?  @unique
+  email         String   @unique
   emailVerified Boolean
   image         String?
   createdAt     DateTime
@@ -37,7 +37,7 @@ model User {
   banExpires DateTime?
 
   // Campos customizados da clínica (apenas para profissionais)
-  cpf          String?   @unique
+  cpf          String    @unique
   ultimoAcesso DateTime?
 
   // Relações (apenas com entidades administrativas)
@@ -84,12 +84,12 @@ model Account {
 }
 
 model Verification {
-  id         String    @id
+  id         String   @id
   identifier String
   value      String
   expiresAt  DateTime
-  createdAt  DateTime?
-  updatedAt  DateTime?
+  createdAt  DateTime
+  updatedAt  DateTime
 
   @@map("verification")
 }

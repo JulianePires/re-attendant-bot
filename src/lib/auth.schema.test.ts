@@ -22,14 +22,36 @@ import { auth } from "./auth";
 const TABELAS = Object.keys(getAuthTables(auth.options));
 
 function camposDoBetterAuth(tabela: string): string[] {
-  const def = getAuthTables(auth.options)[tabela];
-  return Object.entries(def.fields).map(([chave, campo]) => campo.fieldName ?? chave);
+  const definicao = getAuthTables(auth.options)[tabela];
+  return Object.entries(definicao.fields).map(([chave, campo]) => campo.fieldName ?? chave);
 }
 
 function modeloPrisma(tabela: string) {
-  const model = Prisma.dmmf.datamodel.models.find((m) => m.dbName === tabela);
-  if (!model) throw new Error(`Tabela "${tabela}" sem model no schema.prisma (@@map)`);
-  return model;
+  const modelo = Prisma.dmmf.datamodel.models.find((m) => m.dbName === tabela);
+  if (!modelo) throw new Error(`Tabela "${tabela}" sem model no schema.prisma (@@map)`);
+  return modelo;
+}
+
+// Tipos do BetterAuth -> escalares aceitos no Prisma. Tipo fora do mapa falha o teste de propósito.
+const TIPOS_PRISMA_POR_TIPO_BETTERAUTH: Record<string, string[]> = {
+  string: ["String"],
+  boolean: ["Boolean"],
+  date: ["DateTime"],
+  number: ["Int", "Float", "BigInt", "Decimal"],
+  json: ["Json"],
+};
+
+function descreverTipoBetterAuth(tipo: unknown): string {
+  return Array.isArray(tipo) ? `enum(${tipo.join("|")})` : String(tipo);
+}
+
+function camposTipados(tabela: string) {
+  const definicao = getAuthTables(auth.options)[tabela];
+  return Object.entries(definicao.fields).map(([chave, campo]) => ({
+    nome: campo.fieldName ?? chave,
+    tipo: campo.type as unknown,
+    obrigatorio: campo.required === true,
+  }));
 }
 
 describe("contrato entre o BetterAuth e o schema.prisma", () => {
@@ -59,18 +81,65 @@ describe("contrato entre o BetterAuth e o schema.prisma", () => {
   );
 
   it.each(TABELAS)("tabela %s: campo unique do BetterAuth tem @unique no model", (tabela) => {
-    const model = modeloPrisma(tabela);
-    const def = getAuthTables(auth.options)[tabela];
-    const semUnique = Object.entries(def.fields)
+    const modelo = modeloPrisma(tabela);
+    const definicao = getAuthTables(auth.options)[tabela];
+    const semUnique = Object.entries(definicao.fields)
       .filter(([, campo]) => campo.unique)
       .map(([chave, campo]) => campo.fieldName ?? chave)
       .filter((nome) => {
-        const f = model.fields.find((x) => x.name === nome);
+        const f = modelo.fields.find((x) => x.name === nome);
         return !f?.isUnique && !f?.isId;
       });
 
     expect(semUnique, `tabela "${tabela}": campos unique sem @unique no schema.prisma`).toEqual([]);
   });
+
+  it.each(TABELAS)(
+    "tabela %s: campo obrigatório no BetterAuth é obrigatório no Prisma",
+    (tabela) => {
+      const noPrisma = modeloPrisma(tabela).fields;
+
+      const divergencias = camposTipados(tabela)
+        .filter((c) => c.obrigatorio)
+        .filter((c) => {
+          const f = noPrisma.find((x) => x.name === c.nome);
+          return f !== undefined && !f.isRequired;
+        })
+        .map(
+          (c) =>
+            `${tabela}.${c.nome}: BetterAuth espera required=true, Prisma tem campo opcional (?)`
+        );
+
+      expect(divergencias).toEqual([]);
+    }
+  );
+
+  it.each(TABELAS)(
+    "tabela %s: tipo do campo no BetterAuth bate com o escalar do Prisma",
+    (tabela) => {
+      const noPrisma = modeloPrisma(tabela).fields;
+
+      const divergencias = camposTipados(tabela).flatMap((c) => {
+        const f = noPrisma.find((x) => x.name === c.nome);
+        if (!f) return []; // ausência já é coberta pelo teste de existência
+        const esperado = descreverTipoBetterAuth(c.tipo);
+        const aceitos =
+          typeof c.tipo === "string" ? TIPOS_PRISMA_POR_TIPO_BETTERAUTH[c.tipo] : undefined;
+        if (!aceitos) {
+          return [
+            `${tabela}.${c.nome}: tipo BetterAuth "${esperado}" sem mapeamento no teste (Prisma tem ${f.type})`,
+          ];
+        }
+        return aceitos.includes(f.type) && !f.isList
+          ? []
+          : [
+              `${tabela}.${c.nome}: BetterAuth espera ${esperado} (${aceitos.join("|")}), Prisma tem ${f.type}${f.isList ? "[]" : ""}`,
+            ];
+      });
+
+      expect(divergencias).toEqual([]);
+    }
+  );
 
   it("inclui as tabelas user, session, account e verification entre as derivadas do BetterAuth", () => {
     expect(TABELAS).toEqual(expect.arrayContaining(["user", "session", "account", "verification"]));
