@@ -19,7 +19,7 @@ export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_APP_URL,
   plugins: [
     // Habilita funções administrativas no cliente (ex: verificar role do usuário).
-    // Os métodos privilegiados como banUser() só funcionam para o role 'profissional'.
+    // Os métodos privilegiados como banUser() só funcionam para o role 'admin' (adminRoles).
     adminClient(),
   ],
 });

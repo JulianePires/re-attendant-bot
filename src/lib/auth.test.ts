@@ -94,7 +94,7 @@ describe("auth: CPF não vaza para o cliente (NC-13/LGPD)", () => {
   });
 
   it("não inclui cpf no JSON de GET /api/auth/get-session", async () => {
-    const { email: e } = await cadastrar();
+    const { email: e, cpf } = await cadastrar();
     const { cookie } = await entrar(e);
 
     const respostaHttp = await auth.handler(
@@ -103,8 +103,11 @@ describe("auth: CPF não vaza para o cliente (NC-13/LGPD)", () => {
     const texto = await respostaHttp.text();
 
     expect(respostaHttp.status).toBe(200);
-    expect(texto).toContain(e);
-    expect(texto).not.toContain("cpf");
+    const corpo = JSON.parse(texto) as { user: object; session: object };
+    expect(corpo.user).toMatchObject({ email: e });
+    expect(corpo.user).not.toHaveProperty("cpf");
+    expect(corpo.session).not.toHaveProperty("cpf");
+    expect(texto).not.toContain(cpf);
   });
 
   it("grava o cpf no banco apesar de não devolvê-lo", async () => {
@@ -133,6 +136,67 @@ describe("auth: papéis do plugin admin (adminRoles apenas admin)", () => {
     const lista = await auth.api.listUsers({ headers: reqHeaders, query: {} });
 
     expect(lista.users.map((u) => u.email)).toContain(e);
+  });
+});
+
+describe("auth: demais rotas do plugin admin via handler", () => {
+  it("responde 200 em GET /api/auth/admin/list-users via handler para admin", async () => {
+    const { email: e } = await cadastrar("admin");
+    const { cookie } = await entrar(e);
+
+    const resposta = await auth.handler(
+      new Request("http://localhost:3000/api/auth/admin/list-users", { headers: { cookie } })
+    );
+    const corpo = await resposta.text();
+
+    expect(resposta.status).toBe(200);
+    expect(corpo).toContain(e);
+  });
+});
+
+describe("auth: impersonação desativada", () => {
+  async function postComoAdmin(caminho: string, corpo: unknown) {
+    const { email: e } = await cadastrar("admin");
+    const { cookie } = await entrar(e);
+    const sessoesAntes = bancoMemoria.session.length;
+    const resposta = await auth.handler(
+      new Request(`http://localhost:3000/api/auth/admin/${caminho}`, {
+        method: "POST",
+        headers: {
+          cookie,
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify(corpo),
+      })
+    );
+    return { resposta, sessoesAntes };
+  }
+
+  it("responde 404 e não cria sessão em impersonate-user para um admin logado", async () => {
+    const profissional = await cadastrar("profissional");
+
+    const { resposta, sessoesAntes } = await postComoAdmin("impersonate-user", {
+      userId: profissional.id,
+    });
+
+    expect(resposta.status).toBe(404);
+    expect(bancoMemoria.session).toHaveLength(sessoesAntes);
+    const cookiesDeSessao = (resposta.headers.getSetCookie() as string[]).filter((c) =>
+      c.includes("session_token")
+    );
+    expect(cookiesDeSessao).toEqual([]);
+  });
+
+  it("responde 404 em stop-impersonating para um admin logado", async () => {
+    const { resposta, sessoesAntes } = await postComoAdmin("stop-impersonating", {});
+
+    expect(resposta.status).toBe(404);
+    expect(bancoMemoria.session).toHaveLength(sessoesAntes);
+    const cookiesDeSessao = (resposta.headers.getSetCookie() as string[]).filter((c) =>
+      c.includes("session_token")
+    );
+    expect(cookiesDeSessao).toEqual([]);
   });
 });
 

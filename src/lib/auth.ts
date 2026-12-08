@@ -98,10 +98,15 @@ export const auth = betterAuth({
   // ================================================================
   advanced: {
     useSecureCookies: isProduction,
-    // Cookies com SameSite=Lax previnem CSRF enquanto mantém navegação funcional
-    sameSite: "lax",
+    // Cookies com SameSite=Lax previnem CSRF enquanto mantém navegação funcional.
+    // Na 1.7 só `defaultCookieAttributes` chega ao cookie; `advanced.sameSite` era ignorado.
+    defaultCookieAttributes: { sameSite: "lax" },
     requestIdHeader: "x-request-id",
   },
+
+  // O sistema não usa impersonação; com a coluna `session.impersonatedBy` (exigida pela
+  // verificação de schema da 1.7) ela funcionaria para admins, então as rotas respondem 404.
+  disabledPaths: ["/admin/impersonate-user", "/admin/stop-impersonating"],
 });
 
 // Tipos inferidos para uso em Server Actions e Route Handlers.

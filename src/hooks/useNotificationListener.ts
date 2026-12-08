@@ -28,7 +28,7 @@ export function useNotificationListener() {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "atendimento" },
         async (payload) => {
-          console.info("🔔 Novo atendimento detectado via Realtime:", payload.new);
+          console.info("🔔 Novo atendimento detectado via Realtime");
 
           const newAtendimento = payload.new as {
             id?: string;
@@ -93,19 +93,15 @@ export function useNotificationListener() {
     // Listener específico para a tabela de notificações
     const notificacaoChannel = supabase
       .channel("notificacoes_diretas")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notificacao" },
-        (payload) => {
-          console.info("🔔 Nova notificação criada no banco:", payload.new);
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notificacao" }, () => {
+        console.info("🔔 Nova notificação criada no banco");
 
-          // Invalidar e refetch imediato
-          queryClient.invalidateQueries({
-            queryKey: ["notificacoes"],
-            refetchType: "active",
-          });
-        }
-      )
+        // Invalidar e refetch imediato
+        queryClient.invalidateQueries({
+          queryKey: ["notificacoes"],
+          refetchType: "active",
+        });
+      })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
           console.info("✅ Listener de notificações diretas ativado");
