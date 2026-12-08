@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TAMANHO_MAXIMO_NOME_PACIENTE } from "@/types";
 
 /**
  * Validação matemática de CPF brasileiro
@@ -41,7 +42,14 @@ function isValidCPF(cpf: string): boolean {
 }
 
 export const patientQueueSchema = z.object({
-  nome: z.string().trim().min(2, "O nome deve ter pelo menos 2 caracteres."),
+  nome: z
+    .string()
+    .trim()
+    .min(2, "O nome deve ter pelo menos 2 caracteres.")
+    .max(
+      TAMANHO_MAXIMO_NOME_PACIENTE,
+      `O nome deve ter no máximo ${TAMANHO_MAXIMO_NOME_PACIENTE} caracteres.`
+    ),
 });
 
 export const adminRegistrationSchema = z.object({

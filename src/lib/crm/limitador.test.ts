@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { criarLimitador, limitadorBuscas } from "./limitador";
 
@@ -73,6 +73,55 @@ describe("limitador - Limite renovado depois de um minuto", () => {
     expect(limitador.permitir("tablet-1")).toBe(true);
     expect(limitador.permitir("tablet-1")).toBe(true);
     expect(limitador.permitir("tablet-1")).toBe(false);
+  });
+});
+
+describe("limitador - Janelas independentes por chave", () => {
+  it("restarts an expired key with a fresh count even after other keys were used", () => {
+    let agora = 0;
+    const limitador = criarLimitador({ maximo: 3, janelaMs: 60_000, agora: () => agora });
+    for (let i = 0; i < 3; i++) limitador.permitir("A");
+    expect(limitador.permitir("A")).toBe(false);
+
+    agora = 30_000;
+    limitador.permitir("B");
+
+    agora = 60_000;
+    const resultados = Array.from({ length: 4 }, () => limitador.permitir("A"));
+    expect(resultados).toEqual([true, true, true, false]);
+  });
+
+  it("keeps a still-valid window blocked until it expires, despite cleanup triggered by other keys", () => {
+    let agora = 0;
+    const limitador = criarLimitador({ maximo: 2, janelaMs: 60_000, agora: () => agora });
+    limitador.permitir("A");
+
+    agora = 30_000;
+    limitador.permitir("B");
+    limitador.permitir("B");
+    expect(limitador.permitir("B")).toBe(false);
+
+    agora = 60_000;
+    limitador.permitir("A");
+    expect(limitador.permitir("B")).toBe(false);
+
+    agora = 89_999;
+    expect(limitador.permitir("B")).toBe(false);
+
+    agora = 90_000;
+    expect(limitador.permitir("B")).toBe(true);
+  });
+
+  it("does not scan every key on each call under a burst with a fixed clock", () => {
+    const limitador = criarLimitador({ maximo: 5, janelaMs: 60_000, agora: () => 1_000 });
+    const espiao = vi.spyOn(Map.prototype, Symbol.iterator);
+    try {
+      for (let i = 0; i < 20_000; i++) limitador.permitir(`ip-${i}`);
+      for (let i = 0; i < 20_000; i++) limitador.permitir("ip-unico");
+      expect(espiao.mock.calls.length).toBeLessThanOrEqual(5);
+    } finally {
+      espiao.mockRestore();
+    }
   });
 });
 

@@ -39,9 +39,19 @@ export const schemaLoginEmail = z.object({
   password: z.string().min(1, "Senha é obrigatória"),
 });
 
+// Nome longo demais não cabe na TV nem no painel (NC-03).
+export const TAMANHO_MAXIMO_NOME_PACIENTE = 60;
+
 // Schema para o Kiosk (entrada de paciente na fila)
 export const schemaEntradaKiosk = z.object({
-  nome: z.string().trim().min(2, "Nome deve ter pelo menos 2 caracteres"),
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Nome deve ter pelo menos 2 caracteres")
+    .max(
+      TAMANHO_MAXIMO_NOME_PACIENTE,
+      `Nome deve ter no máximo ${TAMANHO_MAXIMO_NOME_PACIENTE} caracteres`
+    ),
   tipoChamada: z.enum([TipoChamada.NORMAL, TipoChamada.URGENTE]),
 });
 

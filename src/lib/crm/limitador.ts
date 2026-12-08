@@ -12,12 +12,19 @@ type OpcoesLimitador = {
 
 type Janela = { inicio: number; contagem: number };
 
-export function criarLimitador({ maximo, janelaMs, agora = Date.now }: OpcoesLimitador) {
+export function criarLimitador({ maximo, janelaMs, agora = () => Date.now() }: OpcoesLimitador) {
   const janelas = new Map<string, Janela>();
+  let ultimaLimpeza = Number.NEGATIVE_INFINITY;
 
+  const vencida = (janela: Janela, instante: number) => instante - janela.inicio >= janelaMs;
+
+  // Varre o mapa no máximo uma vez por janela: sob rajada de muitas origens,
+  // varrer a cada chamada custaria O(n) por requisição.
   function removerVencidas(instante: number) {
+    if (instante - ultimaLimpeza < janelaMs) return;
+    ultimaLimpeza = instante;
     for (const [chave, janela] of janelas) {
-      if (instante - janela.inicio >= janelaMs) janelas.delete(chave);
+      if (vencida(janela, instante)) janelas.delete(chave);
     }
   }
 
@@ -27,7 +34,7 @@ export function criarLimitador({ maximo, janelaMs, agora = Date.now }: OpcoesLim
       removerVencidas(instante);
 
       const janela = janelas.get(chave);
-      if (!janela) {
+      if (!janela || vencida(janela, instante)) {
         janelas.set(chave, { inicio: instante, contagem: 1 });
         return true;
       }
@@ -44,3 +51,6 @@ export function criarLimitador({ maximo, janelaMs, agora = Date.now }: OpcoesLim
 }
 
 export const limitadorBuscas = criarLimitador({ maximo: 10, janelaMs: 60_000 });
+
+// Generoso: vários pacientes chegam juntos e usam o mesmo tablet (NC-03).
+export const limitadorEntradaFila = criarLimitador({ maximo: 30, janelaMs: 60_000 });
