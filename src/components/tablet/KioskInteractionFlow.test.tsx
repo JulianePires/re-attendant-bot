@@ -1,7 +1,16 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MotionGlobalConfig } from "framer-motion";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KioskInteractionFlow } from "./KioskInteractionFlow";
+
+// Animações reais do framer-motion (AnimatePresence espera a saída) deixavam os
+// testes lentos e intermitentes. Os testes verificam o estado final; a transição/saída
+// animada do AnimatePresence não é coberta aqui.
+MotionGlobalConfig.skipAnimations = true;
+afterAll(() => {
+  MotionGlobalConfig.skipAnimations = false;
+});
 
 vi.mock("@/hooks/useTTS", () => ({
   useTTS: () => ({ falar: vi.fn(), parar: vi.fn() }),
