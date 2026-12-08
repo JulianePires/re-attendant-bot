@@ -65,7 +65,7 @@ export function useRealtimeQueue() {
 
     const upsertAtendimentoNaFila = (novo: Partial<RealtimePayload>) => {
       if (!novo.id) {
-        console.warn("⚠️ Payload sem ID, ignorando atualização:", novo);
+        console.warn("⚠️ Payload sem ID, ignorando atualização");
         return;
       }
 
@@ -133,11 +133,11 @@ export function useRealtimeQueue() {
           table: "atendimento",
         },
         (payload) => {
-          console.info("🆕 INSERT recebido do Supabase Realtime:", payload.new);
+          console.info("🆕 INSERT recebido do Supabase Realtime");
           const novoAtendimento = payload.new as Partial<RealtimePayload>;
 
           if (!novoAtendimento?.id) {
-            console.warn("⚠️ Payload INSERT inválido (sem ID):", payload);
+            console.warn("⚠️ Payload INSERT inválido (sem ID)");
             return;
           }
 
@@ -153,11 +153,11 @@ export function useRealtimeQueue() {
           table: "atendimento",
         },
         (payload) => {
-          console.info("🔄 UPDATE recebido do Supabase Realtime:", payload.new);
+          console.info("🔄 UPDATE recebido do Supabase Realtime");
           const atendimentoAtualizado = payload.new as Partial<RealtimePayload>;
 
           if (!atendimentoAtualizado?.id) {
-            console.warn("⚠️ Payload UPDATE inválido (sem ID):", payload);
+            console.warn("⚠️ Payload UPDATE inválido (sem ID)");
             return;
           }
 
@@ -176,7 +176,7 @@ export function useRealtimeQueue() {
           table: "atendimento",
         },
         (payload) => {
-          console.info("🗑️ DELETE recebido do Supabase Realtime:", payload.old);
+          console.info("🗑️ DELETE recebido do Supabase Realtime");
           const removido = payload.old as Partial<RealtimePayload>;
           removerAtendimentoDaFila(removido?.id);
           sincronizarHistorico();

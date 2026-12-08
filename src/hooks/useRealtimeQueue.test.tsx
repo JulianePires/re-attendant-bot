@@ -1,6 +1,7 @@
 import { render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { espiarConsole } from "@/test/espiarConsole";
 import {
   ATENDIMENTOS_DIA_QUERY_KEY,
   FILA_ATIVA_QUERY_KEY,
@@ -63,6 +64,10 @@ function renderHook(queryClient: QueryClient) {
 function filaAtiva(queryClient: QueryClient) {
   return queryClient.getQueryData<ItemFila[]>(FILA_ATIVA_QUERY_KEY) ?? [];
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   for (const key of Object.keys(mocks.handlers)) delete mocks.handlers[key];
@@ -135,6 +140,20 @@ describe("useRealtimeQueue", () => {
     expect(filaAtiva(queryClient)).toHaveLength(0);
   });
 
+  it("ignora INSERT sem id sem alterar o cache", async () => {
+    const queryClient = new QueryClient();
+    const existente = atendimento({ id: "a1", criadoEm: "2026-03-17T10:00:00.000Z" });
+    queryClient.setQueryData(FILA_ATIVA_QUERY_KEY, [existente]);
+    renderHook(queryClient);
+    await waitFor(() => expect(mocks.handlers.INSERT).toBeTypeOf("function"));
+
+    mocks.handlers.INSERT?.({
+      new: { nomePaciente: "Sem id", tipoChamada: "urgente", criadoEm: "2026-03-17T10:05:00.000Z" },
+    });
+
+    expect(filaAtiva(queryClient)).toEqual([existente]);
+  });
+
   it("remove da fila e sincroniza o histórico quando o atendimento é finalizado", async () => {
     const queryClient = new QueryClient();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -197,6 +216,40 @@ describe("useRealtimeQueue", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ATENDIMENTOS_DIA_QUERY_KEY,
       refetchType: "none",
+    });
+  });
+
+  describe("logs do console não expõem dados do paciente", () => {
+    const linha = {
+      id: "s1",
+      nomePaciente: "Paciente Sigiloso Teste",
+      consultaHash: "hash-sigiloso-123",
+      tipoChamada: "normal",
+      status: "aguardando",
+      criadoEm: "2026-03-17T10:00:00.000Z",
+    };
+    const linhaSemId = { ...linha, id: undefined };
+    const sensiveis = ["Paciente Sigiloso Teste", "hash-sigiloso-123"];
+
+    const casos: [string, string, { new?: unknown; old?: unknown }][] = [
+      ["INSERT", "linha completa", { new: linha }],
+      ["INSERT", "payload sem id", { new: linhaSemId }],
+      ["UPDATE", "linha completa", { new: linha }],
+      ["UPDATE", "payload sem id", { new: linhaSemId }],
+      ["UPDATE", "linha finalizada", { new: { ...linha, status: "finalizado" } }],
+      ["DELETE", "linha removida", { old: linha }],
+      ["DELETE", "payload sem id", { old: linhaSemId }],
+    ];
+
+    it.each(casos)("não loga o conteúdo da linha em %s (%s)", async (evento, _cenario, payload) => {
+      const consoleEspiado = espiarConsole();
+      renderHook(new QueryClient());
+      await waitFor(() => expect(mocks.handlers[evento]).toBeTypeOf("function"));
+
+      mocks.handlers[evento]?.(payload);
+
+      const argumentos = consoleEspiado.texto();
+      for (const segredo of sensiveis) expect(argumentos).not.toContain(segredo.toLowerCase());
     });
   });
 

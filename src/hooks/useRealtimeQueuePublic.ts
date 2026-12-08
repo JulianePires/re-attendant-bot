@@ -142,7 +142,7 @@ export function useRealtimeQueuePublic(callbacks?: RealtimeCallbacks) {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "atendimento" },
         (payload) => {
-          console.info("🆕 [TV] INSERT:", payload.new);
+          console.info("🆕 [TV] INSERT");
           handleInsert(payload.new as RealtimePayload);
         }
       )
@@ -150,7 +150,7 @@ export function useRealtimeQueuePublic(callbacks?: RealtimeCallbacks) {
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "atendimento" },
         (payload) => {
-          console.info("🔄 [TV] UPDATE:", payload.new);
+          console.info("🔄 [TV] UPDATE");
           handleUpdate(payload.new as Partial<RealtimePayload>);
         }
       )
@@ -158,7 +158,7 @@ export function useRealtimeQueuePublic(callbacks?: RealtimeCallbacks) {
         "postgres_changes",
         { event: "DELETE", schema: "public", table: "atendimento" },
         (payload) => {
-          console.info("🗑️ [TV] DELETE:", payload.old);
+          console.info("🗑️ [TV] DELETE");
           // DELETE: payload.new é {} — usar payload.old
           handleDelete(payload.old as Partial<RealtimePayload>);
         }
