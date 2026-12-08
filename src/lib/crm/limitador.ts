@@ -12,7 +12,7 @@ type OpcoesLimitador = {
 
 type Janela = { inicio: number; contagem: number };
 
-export function criarLimitador({ maximo, janelaMs, agora = Date.now }: OpcoesLimitador) {
+export function criarLimitador({ maximo, janelaMs, agora = () => Date.now() }: OpcoesLimitador) {
   const janelas = new Map<string, Janela>();
 
   function removerVencidas(instante: number) {
@@ -44,3 +44,6 @@ export function criarLimitador({ maximo, janelaMs, agora = Date.now }: OpcoesLim
 }
 
 export const limitadorBuscas = criarLimitador({ maximo: 10, janelaMs: 60_000 });
+
+// Generoso: vários pacientes chegam juntos e usam o mesmo tablet (NC-03).
+export const limitadorEntradaFila = criarLimitador({ maximo: 30, janelaMs: 60_000 });

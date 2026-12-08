@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTTS } from "@/hooks/useTTS";
 import { registrarEEntrarNaFila } from "@/server/actions/atendimento";
 import { Loader2, ArrowLeft, Play } from "lucide-react";
-import { TipoChamadaValue } from "@/types";
+import { TAMANHO_MAXIMO_NOME_PACIENTE, TipoChamadaValue } from "@/types";
 import { toast } from "sonner";
 
 type Step = "IDLE" | "HOME" | "FORM" | "SUCCESS";
@@ -226,6 +226,7 @@ export function KioskInteractionFlow({ handleToggleTalking }: KioskInteractionFl
                   autoFocus
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
+                  maxLength={TAMANHO_MAXIMO_NOME_PACIENTE}
                   className="w-full rounded-xl border border-sky-800 bg-sky-950 px-5 py-5 text-center text-3xl text-white transition-all placeholder:text-sky-700 focus:border-emerald-500 focus:shadow-[0_0_20px_rgba(124,58,237,0.2)] focus:outline-none"
                   placeholder="Digite seu nome"
                   autoComplete="off"

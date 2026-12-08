@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { patientQueueSchema } from "@/lib/validations/schemas";
 import { registrarEEntrarNaFila } from "@/server/actions/atendimento";
+import { TAMANHO_MAXIMO_NOME_PACIENTE } from "@/types";
 
 type EntradaNomeFilaProps = {
   classeCartao: string;
@@ -11,9 +12,6 @@ type EntradaNomeFilaProps = {
   onConcluido: () => void;
   onErro: () => void;
 };
-
-// Nome longo demais não cabe na TV nem no painel.
-const TAMANHO_MAXIMO_NOME = 80;
 
 /**
  * "Falar com um profissional" (RF-001.18): quem não tem agendamento informa o nome
@@ -76,7 +74,7 @@ export function EntradaNomeFila({
           type="text"
           autoFocus
           autoComplete="off"
-          maxLength={TAMANHO_MAXIMO_NOME}
+          maxLength={TAMANHO_MAXIMO_NOME_PACIENTE}
           value={nome}
           onChange={(e) => {
             setErro(null);

@@ -1,10 +1,12 @@
 "use server";
 
+import { limitadorEntradaFila } from "@/lib/crm/limitador";
 import { prisma } from "@/lib/prisma";
 import { criarNotificacoesParaEquipe } from "@/server/fila";
+import { obterIpOrigem } from "@/server/origem";
 import { exigirEquipe } from "@/server/sessao";
 import { obterTurnoAtual } from "@/lib/utils/turnos";
-import { StatusAtendimento, TipoChamada, TipoChamadaValue } from "@/types";
+import { schemaEntradaKiosk, StatusAtendimento, TipoChamada, TipoChamadaValue } from "@/types";
 import { z } from "zod";
 
 const schemaAtendimentoId = z.string().cuid("ID de atendimento inválido");
@@ -31,17 +33,18 @@ export async function registrarEEntrarNaFila(dados: {
   semAgendamento?: boolean;
 }) {
   try {
-    const nomePaciente = dados.nome.trim();
+    // A action é pública: o tipo da assinatura não vale para quem a chama direto.
+    const { nome: nomePaciente, tipoChamada } = schemaEntradaKiosk.parse(dados);
 
-    if (nomePaciente.length < 2) {
-      throw new Error("Nome deve ter pelo menos 2 caracteres.");
+    if (!limitadorEntradaFila.permitir(await obterIpOrigem())) {
+      throw new Error("Limite de entradas por origem atingido.");
     }
 
     // Cria o atendimento diretamente, sem relação com User
     const atendimento = await prisma.atendimento.create({
       data: {
         nomePaciente,
-        tipoChamada: dados.tipoChamada,
+        tipoChamada,
         status: StatusAtendimento.AGUARDANDO,
       },
     });
@@ -49,7 +52,7 @@ export async function registrarEEntrarNaFila(dados: {
     // Notifica os profissionais
     await criarNotificacoesParaEquipe(prisma, {
       nomePaciente,
-      tipoChamada: dados.tipoChamada,
+      tipoChamada,
       semAgendamento: dados.semAgendamento === true,
     });
 

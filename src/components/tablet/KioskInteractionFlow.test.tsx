@@ -158,3 +158,16 @@ describe("KioskInteractionFlow - altura da área do formulário", () => {
     expect(vv.ativos("scroll")).toBe(0);
   });
 });
+
+describe("KioskInteractionFlow - campo de nome", () => {
+  it("limita a digitação do nome a 60 caracteres", async () => {
+    definirVisualViewport(undefined);
+    const user = userEvent.setup();
+    render(<KioskInteractionFlow />);
+    await irParaFormulario(user);
+
+    const campo = screen.getByRole("textbox");
+
+    expect(campo.getAttribute("maxlength")).toBe("60");
+  });
+});
