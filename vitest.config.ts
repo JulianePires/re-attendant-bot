@@ -9,6 +9,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Com um worker por núcleo, os ambientes jsdom disputam CPU e testes de UI
+    // passavam do timeout de 5 s de forma intermitente na máquina local.
+    maxWorkers: "50%",
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
