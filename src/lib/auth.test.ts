@@ -189,9 +189,14 @@ describe("auth: impersonação desativada", () => {
   });
 
   it("responde 404 em stop-impersonating para um admin logado", async () => {
-    const { resposta } = await postComoAdmin("stop-impersonating", {});
+    const { resposta, sessoesAntes } = await postComoAdmin("stop-impersonating", {});
 
     expect(resposta.status).toBe(404);
+    expect(bancoMemoria.session).toHaveLength(sessoesAntes);
+    const cookiesDeSessao = (resposta.headers.getSetCookie() as string[]).filter((c) =>
+      c.includes("session_token")
+    );
+    expect(cookiesDeSessao).toEqual([]);
   });
 });
 

@@ -6,15 +6,15 @@ import { toast } from "sonner";
 import { obterResumoAtendimento } from "@/server/actions/atendimento";
 import { useNotificationListener } from "./useNotificationListener";
 
-type Handler = (payload: { new?: unknown; old?: unknown }) => void | Promise<void>;
+type ManipuladorEvento = (payload: { new?: unknown; old?: unknown }) => void | Promise<void>;
 
 // Dois canais (atendimento e notificacao): handlers indexados pela tabela assinada.
 const mocks = vi.hoisted(() => {
-  const handlers: Record<string, Handler | undefined> = {};
+  const handlers: Record<string, ManipuladorEvento | undefined> = {};
 
   const criarCanal = () => {
     const canal = {
-      on: vi.fn((_: string, filter: { table: string }, callback: Handler) => {
+      on: vi.fn((_: string, filter: { table: string }, callback: ManipuladorEvento) => {
         handlers[filter.table] = callback;
         return canal;
       }),
@@ -41,15 +41,15 @@ vi.mock("@/server/actions/atendimento", () => ({
   obterResumoAtendimento: vi.fn(() => Promise.resolve(null)),
 }));
 
-function HookHarness() {
+function HookDeTeste() {
   useNotificationListener();
   return null;
 }
 
-function renderHook(queryClient: QueryClient) {
+function renderizarHook(queryClient: QueryClient) {
   return render(
     <QueryClientProvider client={queryClient}>
-      <HookHarness />
+      <HookDeTeste />
     </QueryClientProvider>
   );
 }
@@ -83,7 +83,7 @@ describe("useNotificationListener: logs do console não expõem dados do pacient
     "não loga o conteúdo da linha em %s na tabela %s",
     async (_evento, tabela, payload) => {
       const consoleEspiado = espiarConsole();
-      renderHook(new QueryClient());
+      renderizarHook(new QueryClient());
       await waitFor(() => expect(mocks.handlers[tabela]).toBeTypeOf("function"));
 
       await mocks.handlers[tabela]?.(payload);
@@ -101,7 +101,7 @@ describe("useNotificationListener: ramo do toast com resumo buscado no servidor"
       tipoChamada: "normal",
     } as Awaited<ReturnType<typeof obterResumoAtendimento>>);
     const consoleEspiado = espiarConsole();
-    renderHook(new QueryClient());
+    renderizarHook(new QueryClient());
     await waitFor(() => expect(mocks.handlers.atendimento).toBeTypeOf("function"));
 
     await mocks.handlers.atendimento?.({
@@ -123,7 +123,7 @@ describe("useNotificationListener: notificações", () => {
     const queryClient = new QueryClient();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     vi.spyOn(console, "info").mockImplementation(() => {});
-    renderHook(queryClient);
+    renderizarHook(queryClient);
     await waitFor(() => expect(mocks.handlers.notificacao).toBeTypeOf("function"));
 
     await mocks.handlers.notificacao?.({ new: { id: "n1" } });

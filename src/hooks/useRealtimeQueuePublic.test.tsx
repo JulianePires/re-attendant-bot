@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { espiarConsole } from "@/test/espiarConsole";
 import { FILA_PUBLICA_QUERY_KEY, useRealtimeQueuePublic } from "./useRealtimeQueuePublic";
 
-type Handler = (payload: { new?: unknown; old?: unknown }) => void;
+type ManipuladorEvento = (payload: { new?: unknown; old?: unknown }) => void;
 
 const mocks = vi.hoisted(() => {
-  const handlers: Record<string, Handler | undefined> = {};
+  const handlers: Record<string, ManipuladorEvento | undefined> = {};
 
   const channel = {
-    on: vi.fn((_: string, filter: { event: string }, callback: Handler) => {
+    on: vi.fn((_: string, filter: { event: string }, callback: ManipuladorEvento) => {
       handlers[filter.event] = callback;
       return channel;
     }),
@@ -31,15 +31,15 @@ vi.mock("@/lib/supabase-client", () => ({
   CANAL_FILA: "public:Atendimento",
 }));
 
-function HookHarness() {
+function HookDeTeste() {
   useRealtimeQueuePublic();
   return null;
 }
 
-function renderHook(queryClient: QueryClient) {
+function renderizarHook(queryClient: QueryClient) {
   return render(
     <QueryClientProvider client={queryClient}>
-      <HookHarness />
+      <HookDeTeste />
     </QueryClientProvider>
   );
 }
@@ -73,7 +73,7 @@ describe("useRealtimeQueuePublic: logs do console não expõem dados do paciente
 
   it.each(casos)("não loga o conteúdo da linha em %s (%s)", async (evento, _cenario, payload) => {
     const consoleEspiado = espiarConsole();
-    renderHook(new QueryClient());
+    renderizarHook(new QueryClient());
     await waitFor(() => expect(mocks.handlers[evento]).toBeTypeOf("function"));
 
     mocks.handlers[evento]?.(payload);
@@ -98,7 +98,7 @@ describe("useRealtimeQueuePublic: fila pública", () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     const queryClient = new QueryClient();
     queryClient.setQueryData(FILA_PUBLICA_QUERY_KEY, []);
-    renderHook(queryClient);
+    renderizarHook(queryClient);
     await waitFor(() => expect(mocks.handlers.INSERT).toBeTypeOf("function"));
 
     mocks.handlers.INSERT?.({ new: novo("n1", "2026-03-17T10:00:00.000Z") });
